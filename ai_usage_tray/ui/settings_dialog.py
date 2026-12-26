@@ -3,7 +3,6 @@ from __future__ import annotations
 import threading
 from typing import Callable, Optional
 
-from PyQt6.QtCore import pyqtSignal, QObject
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -24,10 +23,7 @@ from PyQt6.QtWidgets import (
 from ai_usage_tray.core.config import ConfigManager
 from ai_usage_tray.core.provider import ProviderRegistry
 from ai_usage_tray.providers.openai_codex import find_codex_binary
-
-
-class _OAuthSignals(QObject):
-    done = pyqtSignal(str, bool, str)
+from ai_usage_tray.ui.oauth import OAuthSignals, show_device_code
 
 
 class SettingsDialog(QDialog):
@@ -49,8 +45,10 @@ class SettingsDialog(QDialog):
         self.on_settings_saved = on_settings_saved
         self.latest_snapshots = latest_snapshots or {}
 
-        self._oauth_signals = _OAuthSignals(self)
+        self._oauth_signals = OAuthSignals()
+        self._oauth_signals.device_code.connect(self._on_device_code)
         self._oauth_signals.done.connect(self._on_oauth_finished)
+        self._device_code_dialogs: dict[str, QMessageBox] = {}
 
         self._provider_controls: dict[str, dict[str, object]] = {}
         self._build_ui()
@@ -251,13 +249,26 @@ class SettingsDialog(QDialog):
         status_lbl = self._provider_controls[provider_id]["status_label"]
         status_lbl.setText("Waiting for browser OAuth login...")  # type: ignore[attr-defined]
 
+        signals = self._oauth_signals
+
         def _worker() -> None:
-            ok, msg = provider.start_oauth_login()
-            self._oauth_signals.done.emit(provider_id, ok, msg)
+            ok, msg = provider.start_oauth_login_with_device_code(
+                lambda code, uri: signals.device_code.emit(provider_id, code, uri)
+            )
+            signals.done.emit(provider_id, ok, msg)
 
         threading.Thread(target=_worker, daemon=True).start()
 
+    def _on_device_code(self, provider_id: str, code: str, uri: str) -> None:
+        previous = self._device_code_dialogs.pop(provider_id, None)
+        if previous is not None:
+            previous.close()
+        self._device_code_dialogs[provider_id] = show_device_code(code, uri)
+
     def _on_oauth_finished(self, provider_id: str, ok: bool, msg: str) -> None:
+        dialog = self._device_code_dialogs.pop(provider_id, None)
+        if dialog is not None:
+            dialog.close()
         provider = self.registry.get(provider_id)
         if provider and provider_id in self._provider_controls:
             status = provider.get_auth_status()
