@@ -12,6 +12,7 @@ from ai_usage_tray.core.coordinator import RefreshCoordinator
 from ai_usage_tray.core.models import ProviderUsageSnapshot, format_remaining_percent
 from ai_usage_tray.core.provider import ProviderRegistry
 from ai_usage_tray.core.storage import HistoryStorage
+from ai_usage_tray.ui.oauth import OAuthSignals, show_device_code
 from ai_usage_tray.ui.panel import UsagePopupPanel
 from ai_usage_tray.ui.settings_dialog import SettingsDialog
 from ai_usage_tray.ui.widgets import status_color_for_fraction
@@ -66,6 +67,10 @@ class AIUsageTrayApp:
         self.registry = registry
         self.storage = storage
         self.settings_dialog: Optional[SettingsDialog] = None
+        self._oauth_signals = OAuthSignals()
+        self._oauth_signals.device_code.connect(self._on_device_code)
+        self._oauth_signals.done.connect(self._on_oauth_finished)
+        self._device_code_dialogs: dict[str, QMessageBox] = {}
 
         self.coordinator = RefreshCoordinator(registry, config_manager, storage)
         self.panel = UsagePopupPanel(
@@ -149,13 +154,27 @@ class AIUsageTrayApp:
         self.panel.set_refreshing(provider_id)
 
         def _worker() -> None:
-            ok, msg = provider.start_oauth_login()
-            if ok:
-                self.coordinator.refresh_provider(provider_id, force=True)
-            else:
-                self.tray.showMessage("AIUsageTray OAuth", msg, QSystemTrayIcon.MessageIcon.Warning)
+            ok, msg = provider.start_oauth_login_with_device_code(
+                lambda code, uri: self._oauth_signals.device_code.emit(provider_id, code, uri)
+            )
+            self._oauth_signals.done.emit(provider_id, ok, msg)
 
         threading.Thread(target=_worker, daemon=True).start()
+
+    def _on_device_code(self, provider_id: str, code: str, uri: str) -> None:
+        previous = self._device_code_dialogs.pop(provider_id, None)
+        if previous is not None:
+            previous.close()
+        self._device_code_dialogs[provider_id] = show_device_code(code, uri)
+
+    def _on_oauth_finished(self, provider_id: str, ok: bool, msg: str) -> None:
+        dialog = self._device_code_dialogs.pop(provider_id, None)
+        if dialog is not None:
+            dialog.close()
+        if ok:
+            self.coordinator.refresh_provider(provider_id, force=True)
+        else:
+            self.tray.showMessage("AIUsageTray OAuth", msg, QSystemTrayIcon.MessageIcon.Warning)
 
     def _on_snapshot_updated(self, snapshot: ProviderUsageSnapshot) -> None:
         self.panel.update_snapshot(snapshot)

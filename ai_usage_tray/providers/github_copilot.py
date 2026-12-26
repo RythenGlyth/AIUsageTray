@@ -8,7 +8,7 @@ import sys
 import time
 import webbrowser
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import requests
 
@@ -170,6 +170,11 @@ class GitHubCopilotProvider(UsageProvider):
         return AuthStatus(False, "No GitHub Copilot token found", needs_interactive_login=True)
 
     def start_oauth_login(self) -> tuple[bool, str]:
+        return self.start_oauth_login_with_device_code(lambda _code, _uri: None)
+
+    def start_oauth_login_with_device_code(
+        self, on_device_code: Callable[[str, str], None]
+    ) -> tuple[bool, str]:
         cfg = self.config_manager.config.github_copilot
         client_id = cfg.oauth_client_id or GITHUB_COPILOT_CLIENT_ID
         try:
@@ -187,6 +192,9 @@ class GitHubCopilotProvider(UsageProvider):
             device_code = dc.get("device_code", "")
             interval = max(5, int(dc.get("interval", 5) or 5))
             expires_in = int(dc.get("expires_in", 300) or 300)
+            if not user_code or not device_code:
+                return False, str(dc.get("error_description") or dc.get("error") or "GitHub did not return a device code.")
+            on_device_code(user_code, verification_uri)
             webbrowser.open(verification_uri)
 
             deadline = time.time() + min(expires_in, 180)
@@ -208,10 +216,10 @@ class GitHubCopilotProvider(UsageProvider):
                         self.provider_id,
                         OAuthTokens(access_token=str(tdata["access_token"])),
                     )
-                    return True, f"Connected to GitHub Copilot (code {user_code})."
+                    return True, "Connected to GitHub Copilot."
                 if tdata.get("error") not in ("authorization_pending", "slow_down"):
                     return False, str(tdata.get("error_description") or tdata.get("error") or "OAuth failed.")
-            return False, f"Timed out waiting for GitHub device authorization (code: {user_code})."
+            return False, "Timed out waiting for GitHub device authorization."
         except Exception as exc:
             return False, f"GitHub OAuth error: {exc}"
 

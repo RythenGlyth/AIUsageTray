@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional
 
 from ai_usage_tray.core.models import ProviderUsageSnapshot
 
@@ -36,6 +36,11 @@ class UsageProvider(ABC):
     def start_oauth_login(self) -> tuple[bool, str]:
         """Run interactive OAuth login if supported. Returns (success, message)."""
         return False, f"{self.display_name} does not support interactive OAuth login."
+
+    def start_oauth_login_with_device_code(
+        self, on_device_code: Callable[[str, str], None]
+    ) -> tuple[bool, str]:
+        return self.start_oauth_login()
 
     def disconnect_oauth(self) -> None:
         """Clear stored OAuth credentials for this provider."""
