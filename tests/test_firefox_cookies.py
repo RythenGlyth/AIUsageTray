@@ -30,6 +30,7 @@ def test_read_firefox_cookie_records_filters_domains_and_preserves_fields(tmp_pa
         database,
         [
             (".google.com", "SID", "session-value", "/", 1),
+            ("gemini.google.com", "__Secure-OSID", "gemini-value", "/", 1),
             ("accounts.google.com", "OTHER", "other-value", "/login", 0),
             ("notgoogle.com", "SID", "wrong-host", "/", 1),
             (".google.com", "EMPTY", "", "/", 0),
@@ -40,9 +41,10 @@ def test_read_firefox_cookie_records_filters_domains_and_preserves_fields(tmp_pa
 
     assert [(record.host_key, record.name, record.path, record.is_secure) for record in records] == [
         (".google.com", "SID", "/", True),
+        ("gemini.google.com", "__Secure-OSID", "/", True),
         ("accounts.google.com", "OTHER", "/login", False),
     ]
-    assert [record.value for record in records] == ["session-value", "other-value"]
+    assert [record.value for record in records] == ["session-value", "gemini-value", "other-value"]
 
 
 def test_discover_firefox_profiles_resolves_relative_absolute_and_packaged_roots(tmp_path, monkeypatch):
