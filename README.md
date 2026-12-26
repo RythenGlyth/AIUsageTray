@@ -17,13 +17,14 @@ A cross-platform PyQt6 system tray monitor for AI usage limits across **Antigrav
 - **OpenAI (Codex)**:
   - **Codex Binary (`app-server`)**: Queries `account/rateLimits/read` via JSON-RPC from `codex` on `PATH` or installed desktop app paths across Linux, macOS, and Windows.
   - **OAuth**: Auto-discovers `~/.codex/auth.json` or runs interactive OAuth PKCE against `https://chatgpt.com/backend-api/wham/usage`.
+  - **Browser Cookies**: Can use a ChatGPT session from Chromium-based browsers and, on Linux, Firefox.
 - **Claude**:
   - **OAuth**: Supports interactive OAuth PKCE, Claude Code CLI (`~/.claude/.credentials.json` / keyring), and Claude Desktop `oauth:tokenCacheV2` against `https://api.anthropic.com/api/oauth/usage` with `429` backoff.
-  - **Claude Desktop & Browser Cookies**: Decrypts `sessionKey` / `lastActiveOrg` from Claude Desktop or Chromium-based browsers.
+  - **Claude Desktop & Browser Cookies**: Decrypts `sessionKey` / `lastActiveOrg` from Claude Desktop or Chromium-based browsers; on Linux, also reads Firefox cookies.
 - **NotebookLM**:
-  - **Browser Cookies**: Uses Google session cookies (`SID` / `__Secure-1PSID`) from installed Chromium-based browsers to query `notebook.google.com` (`EylDcb` batchexecute RPC) for 5-hour/weekly limits and plan tier.
+  - **Browser Cookies**: Uses Google session cookies (`SID` / `__Secure-1PSID`) from Chromium-based browsers and, on Linux, Firefox to query `notebook.google.com` (`EylDcb` batchexecute RPC) for 5-hour/weekly limits and plan tier.
 - **Gemini Web**:
-  - **Browser Cookies**: Uses Google session cookies from installed Chromium-based browsers to query `gemini.google.com` (`GEMINI_WEB_GRAPHQL` / `batchexecute`) for 5-hour and weekly quota pools.
+  - **Browser Cookies**: Uses Google session cookies from Chromium-based browsers and, on Linux, Firefox to query `gemini.google.com` (`GEMINI_WEB_GRAPHQL` / `batchexecute`) for 5-hour and weekly quota pools.
 - **GitHub Copilot**:
   - **Local Token & Device Flow**: Discovers OAuth tokens from local GitHub Copilot config (`hosts.json` / `apps.json`), `gh` CLI (`hosts.yml` / `gh auth token`), or interactive GitHub OAuth device flow against `https://api.github.com/copilot_internal/user`.
 - **Extensible Architecture**: Modular `UsageProvider` registry and SQLite history store (`history.db`) with schema ready for future token tracking.
