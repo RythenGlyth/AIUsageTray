@@ -7,3 +7,9 @@ dist/
 build/
 .venv/
 venv/
+
+# Arch Packaging
+pkg/
+src/
+*.pkg.tar*
+ai-usage-tray-git/
