@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import threading
+from importlib.resources import files
 from typing import Optional
 
 from PyQt6.QtCore import QPoint, QRectF, Qt
@@ -16,6 +17,13 @@ from ai_usage_tray.ui.oauth import OAuthSignals, show_device_code
 from ai_usage_tray.ui.panel import UsagePopupPanel
 from ai_usage_tray.ui.settings_dialog import SettingsDialog
 from ai_usage_tray.ui.widgets import status_color_for_fraction
+
+
+def build_fallback_icon() -> QIcon:
+    data = files("ai_usage_tray").joinpath("assets", "ai-usage-tray.png").read_bytes()
+    pixmap = QPixmap()
+    pixmap.loadFromData(data, "PNG")
+    return QIcon(pixmap)
 
 
 def build_tray_icon(lowest_fraction: Optional[float]) -> QIcon:
@@ -83,7 +91,7 @@ class AIUsageTrayApp:
         )
 
         self.tray = QSystemTrayIcon()
-        self.tray.setIcon(build_tray_icon(None))
+        self._set_usage_icon(None)
         self.tray.setToolTip("AI Usage Limits — Loading...")
         self.tray.activated.connect(self._on_tray_activated)
 
@@ -112,6 +120,13 @@ class AIUsageTrayApp:
         self.coordinator.snapshot_updated.connect(self._on_snapshot_updated)
         self.coordinator.refresh_started.connect(self.panel.set_refreshing)
         self.coordinator.start()
+
+    def _set_usage_icon(self, fraction: Optional[float]) -> None:
+        icon = build_tray_icon(fraction)
+        if icon.isNull():
+            icon = self.app.windowIcon()
+        self.tray.setIcon(icon)
+        self.panel.setWindowIcon(icon)
 
     def _on_tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason in (
@@ -222,5 +237,5 @@ class AIUsageTrayApp:
             elif snap.error:
                 tooltip_lines.append(f"{snap.provider_name}: {snap.error[:60]}")
 
-        self.tray.setIcon(build_tray_icon(tray_fraction))
+        self._set_usage_icon(tray_fraction)
         self.tray.setToolTip("\n".join(tooltip_lines))

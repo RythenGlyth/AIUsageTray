@@ -40,6 +40,9 @@ package() {
   sed -i 's|@LAUNCHER_PATH@|/usr/bin/ai-usage-tray|g' \
     "$pkgdir/usr/lib/systemd/user/ai-usage-tray.service"
 
+  install -Dm0644 ai_usage_tray/assets/ai-usage-tray.png \
+    "$pkgdir/usr/share/icons/hicolor/64x64/apps/ai-usage-tray.png"
+
   install -Dm0644 /dev/stdin \
     "$pkgdir/usr/share/applications/ai-usage-tray.desktop" <<'EOF'
 [Desktop Entry]
@@ -47,6 +50,7 @@ Type=Application
 Name=AIUsageTray
 Comment=System tray monitor for AI usage limits
 Exec=ai-usage-tray
+Icon=ai-usage-tray
 Terminal=false
 Categories=Utility;
 StartupNotify=false
