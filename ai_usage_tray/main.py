@@ -16,7 +16,7 @@ from ai_usage_tray.providers.gemini_web import GeminiWebProvider
 from ai_usage_tray.providers.github_copilot import GitHubCopilotProvider
 from ai_usage_tray.providers.notebooklm import NotebookLMProvider
 from ai_usage_tray.providers.openai_codex import OpenAICodexProvider
-from ai_usage_tray.ui.tray import AIUsageTrayApp
+from ai_usage_tray.ui.tray import AIUsageTrayApp, build_fallback_icon
 
 
 def acquire_single_instance_lock() -> Optional[object]:
@@ -62,6 +62,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     app = QApplication(sys.argv)
     app.setApplicationName("AIUsageTray")
+    app.setWindowIcon(build_fallback_icon())
     app.setQuitOnLastWindowClosed(False)
 
     if demo_mode:

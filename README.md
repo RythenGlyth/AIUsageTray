@@ -9,7 +9,7 @@ A cross-platform PyQt6 system tray monitor for AI usage limits across **Antigrav
 | ![Provider Detail](docs/images/provider-detail.png) | ![Analytics Dashboard](docs/images/analytics.png) |
 
 ## Providers & Features
-- **System Tray & Panel**: Dynamic ring-gauge tray icon showing the lowest remaining quota across providers, left-click floating panel with overview, provider tabs, and analytics, plus a right-click context menu.
+- **System Tray & Panel**: Dynamic ring-gauge tray icon showing the lowest remaining quota across providers, left-click floating panel with overview, provider tabs, and analytics, plus a right-click context menu. The running window uses the same gauge where supported by the desktop shell.
 - **Antigravity**:
   - **Local Language Server (No-Auth)**: Automatically discovers the running `language_server` process and listening port (`ps`/`ss` on Linux, `ps`/`lsof` on macOS, PowerShell `Get-CimInstance`/`netstat` on Windows) and queries `/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary`.
   - **OAuth Fallback**: Google OAuth 2.0 PKCE against `cloudcode-pa.googleapis.com`.
@@ -38,6 +38,13 @@ A cross-platform PyQt6 system tray monitor for AI usage limits across **Antigrav
 | **Windows** | Native | `%APPDATA%\ai-usage-tray`, `%LOCALAPPDATA%\ai-usage-tray` | DPAPI (`CryptUnprotectData`) + `Local State` AES-256-GCM |
 
 > **Note (Windows Chrome `v20`):** Chrome 127+ on Windows uses App-Bound Encryption (`v20` cookies), which requires an elevated system service to decrypt. Unelevated user runs still decrypt `v10`/`v11` Electron/Chromium storage (e.g., Claude Desktop, Edge/Brave/older Chrome), and OAuth / CLI / local server providers work normally.
+
+The app includes a static fallback icon, also installed for Linux application
+launchers. Taskbars choose how to display window and pinned launcher icons, so
+the live gauge may not appear in every taskbar, particularly on native Wayland
+where support depends on Qt, the compositor, and the task manager. The window
+taskbar entry may disappear when the panel is hidden to the tray. Windows
+shortcut icons are not installed by this project.
 
 ## Quickstart
 

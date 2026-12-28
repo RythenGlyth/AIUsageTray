@@ -25,5 +25,8 @@ ai-usage-tray = "ai_usage_tray.main:main"
 [tool.setuptools.packages.find]
 include = ["ai_usage_tray*"]
 
+[tool.setuptools.package-data]
+ai_usage_tray = ["assets/*.png"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
